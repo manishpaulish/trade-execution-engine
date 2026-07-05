@@ -1,0 +1,7 @@
+run_tests
+run_bench
+run_example
+*.o
+*.out
+*.dSYM
+.DS_Store
