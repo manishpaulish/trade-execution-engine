@@ -17,19 +17,21 @@ namespace tee {
  * matched against the opposite side of the book until it is fully filled or no
  * more price levels cross; any remainder rests in the book.
  *
- * A trade always executes at the resting order's price — the order already in
+ * A trade always executes at the resting order's price: the order already in
  * the book set the price, the incoming order accepts it.
  *
- * The engine holds a reference to an OrderBook and does not own it.
+ * The engine holds a reference to a book and does not own it. It works with
+ * either book: OrderBook (v1, sorted arrays) or LevelBook (v2, price levels).
  */
-template<std::size_t MaxOrders>
-class MatchingEngine {
-    OrderBook<MaxOrders>& book_;
-    std::vector<Trade>    trades_;
+template<class Book>
+class BasicMatchingEngine {
+    Book&              book_;
+    std::vector<Trade> trades_;
 
 public:
-    explicit MatchingEngine(OrderBook<MaxOrders>& book) : book_(book) {
-        trades_.reserve(MaxOrders);
+    explicit BasicMatchingEngine(Book& book, std::size_t reserve_trades = 1 << 20)
+        : book_(book) {
+        trades_.reserve(reserve_trades);   // no reallocation while matching
     }
 
     /** Submit an order for matching. */
@@ -64,6 +66,8 @@ private:
                 book_.remove_best_ask();
             } else {
                 ask->status = Status::PartiallyFilled;
+                if constexpr (requires { book_.on_partial_fill(ask, qty); })
+                    book_.on_partial_fill(ask, qty);
             }
         }
         rest_or_finish(incoming);
@@ -90,6 +94,8 @@ private:
                 book_.remove_best_bid();
             } else {
                 bid->status = Status::PartiallyFilled;
+                if constexpr (requires { book_.on_partial_fill(bid, qty); })
+                    book_.on_partial_fill(bid, qty);
             }
         }
         rest_or_finish(incoming);
@@ -105,5 +111,9 @@ private:
         }
     }
 };
+
+/** v1 name kept so existing code compiles unchanged. */
+template<std::size_t MaxOrders>
+using MatchingEngine = BasicMatchingEngine<OrderBook<MaxOrders>>;
 
 } // namespace tee

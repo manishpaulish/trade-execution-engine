@@ -1,5 +1,5 @@
 /**
- * example.cpp — a short demonstration of the engine.
+ * example.cpp: a short demonstration of the engine.
  *
  * Build:
  *   g++ -std=c++20 -O2 -Iinclude examples/example.cpp -o run_example

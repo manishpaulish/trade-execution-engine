@@ -36,10 +36,13 @@ class OrderBook {
 public:
     /** Insert an order on its side, keeping the side sorted. */
     bool add(Order* o) {
+        // Equal prices: the new order goes BELOW existing ones (>= / <=), so
+        // older orders sit nearer the end and trade first. Using > / < here
+        // would give the newest order priority, which breaks time priority.
         if (o->side == Side::Buy) {
             if (bid_count_ >= MaxOrders) return false;
             std::size_t pos = bid_count_;
-            while (pos > 0 && bids_[pos - 1]->price > o->price) {
+            while (pos > 0 && bids_[pos - 1]->price >= o->price) {
                 bids_[pos] = bids_[pos - 1];
                 --pos;
             }
@@ -48,7 +51,7 @@ public:
         } else {
             if (ask_count_ >= MaxOrders) return false;
             std::size_t pos = ask_count_;
-            while (pos > 0 && asks_[pos - 1]->price < o->price) {
+            while (pos > 0 && asks_[pos - 1]->price <= o->price) {
                 asks_[pos] = asks_[pos - 1];
                 --pos;
             }
@@ -84,7 +87,7 @@ public:
     Order* best_bid() { return bid_count_ > 0 ? bids_[bid_count_ - 1] : nullptr; }
     Order* best_ask() { return ask_count_ > 0 ? asks_[ask_count_ - 1] : nullptr; }
 
-    /** Remove the best order (last element). O(1) — no shifting. */
+    /** Remove the best order (last element). O(1): no shifting. */
     void remove_best_bid() { if (bid_count_ > 0) --bid_count_; }
     void remove_best_ask() { if (ask_count_ > 0) --ask_count_; }
 

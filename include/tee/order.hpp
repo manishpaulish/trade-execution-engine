@@ -29,6 +29,8 @@ enum class Status : uint8_t {
  *    is identical on every platform.
  *  - fields are ordered largest-alignment first so the struct has no internal
  *    padding gaps.
+ *  - prev/next let LevelBook keep a FIFO queue per price level without any
+ *    extra allocation (an "intrusive" list: the links live in the order).
  *  - alignas(64) pads the struct to exactly one cache line so that reading any
  *    order is a single cache-line load and no order straddles two lines.
  */
@@ -39,9 +41,12 @@ struct alignas(64) Order {
     uint32_t quantity;     // total shares
     uint32_t filled;       // shares filled so far
     char     symbol[8];    // instrument symbol
+    Order*   prev;         // intrusive FIFO links, used by LevelBook (v2)
+    Order*   next;
     Side     side;         // buy or sell
     Status   status;       // current lifecycle state
 };
+static_assert(sizeof(Order) == 64, "Order must stay one cache line");
 
 /** A record of one executed trade. */
 struct Trade {

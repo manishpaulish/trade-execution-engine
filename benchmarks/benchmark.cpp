@@ -1,5 +1,5 @@
 /**
- * benchmark.cpp — latency benchmarks for add and match operations.
+ * benchmark.cpp: latency benchmarks for add and match operations.
  *
  * Reports p50 / p99 / p99.9 / min / max in nanoseconds. Percentiles, not the
  * mean, are the metric that matters for an execution engine: the tail is what
@@ -41,7 +41,7 @@ static void bench_add() {
     std::vector<uint64_t> lat;
     lat.reserve(100000);
 
-    // Real order books are shallow — orders match and leave. Hold the book at
+    // Real order books are shallow: orders match and leave. Hold the book at
     // a realistic depth so we measure insertion at that depth, not at an
     // unrealistic 50k-deep book.
     constexpr std::size_t kTargetDepth = 500;

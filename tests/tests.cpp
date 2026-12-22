@@ -1,5 +1,5 @@
 /**
- * tests.cpp — correctness tests for the trade execution engine.
+ * tests.cpp: correctness tests for the trade execution engine.
  *
  * Build:
  *   g++ -std=c++20 -O2 -Iinclude tests/tests.cpp -o run_tests
@@ -110,7 +110,7 @@ void test_partial_fill_rests() {
     // Resting sell 15006 x 50
     engine.submit(make(pool, 15006, 50, Side::Sell));
 
-    // Incoming buy 15006 x 100 — fills 50, rests 50 as a bid
+    // Incoming buy 15006 x 100: fills 50, rests 50 as a bid
     Order* buy = make(pool, 15006, 100, Side::Buy);
     engine.submit(buy);
 
@@ -128,7 +128,7 @@ void test_no_cross() {
     MatchingEngine<10000> engine(book);
 
     engine.submit(make(pool, 15008, 100, Side::Sell));  // ask 15008
-    engine.submit(make(pool, 15005, 100, Side::Buy));   // bid 15005 — no cross
+    engine.submit(make(pool, 15005, 100, Side::Buy));   // bid 15005: no cross
 
     CHECK(engine.trade_count() == 0);
     CHECK(book.ask_count() == 1);
@@ -154,6 +154,32 @@ void test_multi_level_sweep() {
     CHECK(book.ask_count() == 0);             // all asks consumed
 }
 
+
+void test_time_priority() {
+    // Two bids at the same price: the one that arrived first must trade first.
+    OrderPool<10000> pool;
+    OrderBook<10000> book;
+    MatchingEngine<10000> engine(book);
+
+    Order* first  = make(pool, 15005, 100, Side::Buy);
+    Order* second = make(pool, 15005, 100, Side::Buy);
+    engine.submit(first);
+    engine.submit(second);
+
+    engine.submit(make(pool, 15005, 100, Side::Sell));  // fills exactly one bid
+    CHECK(engine.trade_count() == 1);
+    CHECK(engine.trade(0).buy_id == first->order_id);  // oldest first
+
+    // Same on the ask side.
+    Order* a1 = make(pool, 15010, 100, Side::Sell);
+    Order* a2 = make(pool, 15010, 100, Side::Sell);
+    engine.submit(a1);
+    engine.submit(a2);
+    engine.submit(make(pool, 15010, 100, Side::Buy));
+    CHECK(engine.trade_count() == 2);
+    CHECK(engine.trade(1).sell_id == a1->order_id);
+}
+
 int main() {
     test_layout();
     test_pool_acquire_release();
@@ -163,6 +189,7 @@ int main() {
     test_partial_fill_rests();
     test_no_cross();
     test_multi_level_sweep();
+    test_time_priority();
 
     if (g_failures == 0) {
         std::cout << "All tests passed.\n";
